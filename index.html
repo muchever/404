@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>untitled</title>
+    <style>
+        body {
+            background: #f0f0ea;
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            font-size: 12px;
+            color: #222;
+            padding: 20px;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .box {
+            background: #ffffff;
+            border: 1px solid #bbb;
+            padding: 18px 18px 8px 18px;
+        }
+
+        .button-wrap {
+            margin: 4px 0 12px 0;
+        }
+
+        #findBtn {
+            background: #e5e5df;
+            color: #111;
+            border: 1px solid #999;
+            padding: 2px 14px;
+            font-family: 'Arial', sans-serif;
+            font-size: 10px;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            text-transform: lowercase;
+            transition: 0.1s;
+        }
+
+        #findBtn:hover {
+            background: #ccc;
+        }
+
+        .counter {
+            font-size: 9px;
+            color: #999;
+            border-bottom: 1px dotted #ddd;
+            padding-bottom: 4px;
+            margin-bottom: 12px;
+        }
+
+        #gallery {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            border-bottom: 1px dashed #ddd;
+            padding-bottom: 10px;
+        }
+
+        .img-wrap {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            background: #eaeae5;
+            margin-bottom: 2px;
+            border: 1px solid #ddd;
+        }
+
+        .img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .coords {
+            font-size: 8px;
+            color: #bbb;
+            font-family: 'Courier New', monospace;
+        }
+
+        .footer {
+            font-size: 7px;
+            color: #ccc;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+            margin-top: 14px;
+            text-align: right;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 10px; }
+            .box { padding: 12px; }
+            .img-wrap { aspect-ratio: 4 / 3; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+
+    <div class="button-wrap">
+        <button id="findBtn">найти аномалию</button>
+    </div>
+
+    <div class="counter" id="counter">0 / 0</div>
+
+    <div id="gallery"></div>
+
+    <div class="footer">//</div>
+
+</div>
+
+<script>
+    let all = [];
+    let shown = [];
+
+    async function load() {
+        try {
+            const res = await fetch('coords.csv');
+            const text = await res.text();
+            const lines = text.trim().split('\n');
+            all = lines.map((line, i) => {
+                const [lat, lng] = line.split(',').map(Number);
+                return { id: i, file: i + '.png', lat, lng };
+            });
+            document.getElementById('counter').textContent = '0 / ' + all.length;
+            if (all.length > 0) add();
+        } catch (e) {
+            document.getElementById('gallery').innerHTML =
+                '<div style="padding:20px;color:#aaa;font-size:9px;">ошибка</div>';
+        }
+    }
+
+    function add() {
+        const available = all.filter((_, i) => !shown.includes(i));
+        if (available.length === 0) {
+            alert('все');
+            return;
+        }
+        const item = available[Math.floor(Math.random() * available.length)];
+        shown.push(item.id);
+        const gallery = document.getElementById('gallery');
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="img-wrap">
+                <img src="static/glitches/${item.file}" loading="lazy"
+                     onerror="this.parentElement.innerHTML='<div style=\'padding:12px;color:#aaa;font-size:9px;\'>⚠️</div>'">
+            </div>
+            <div class="coords">${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}</div>
+        `;
+        gallery.insertBefore(card, gallery.firstChild);
+        document.getElementById('counter').textContent = shown.length + ' / ' + all.length;
+    }
+
+    document.getElementById('findBtn').onclick = add;
+    load();
+</script>
+
+</body>
+</html><script>
+    let all = [];
+    let shown = [];
+
+    // ТОП-10 ГЛИТЧЕЙ (по порядку)
+    const TOP_FILES = [
+        '3224.png',
+        '3939.png',
+        '6716.png',
+        '7888.png',
+        '9713.png',
+        '5551.png',
+        '5662.png',
+        '2922.png',
+        '744.png',
+        '9898.png'
+    ];
+
+    let topIndex = 0;
+
+    async function load() {
+        try {
+            const res = await fetch('coords.csv');
+            const text = await res.text();
+            const lines = text.trim().split('\n');
+            all = lines.map((line, i) => {
+                const [lat, lng] = line.split(',').map(Number);
+                return { id: i, file: i + '.png', lat, lng };
+            });
+            document.getElementById('counter').textContent = '0 / ' + all.length;
+            if (all.length > 0) add();
+        } catch (e) {
+            document.getElementById('gallery').innerHTML =
+                '<div style="padding:20px;color:#aaa;font-size:9px;">ошибка</div>';
+        }
+    }
+
+    function add() {
+        let item = null;
+
+        // Сначала показываем топ-10
+        if (topIndex < TOP_FILES.length) {
+            const fileName = TOP_FILES[topIndex];
+            const found = all.find(g => g.file === fileName);
+            if (found) {
+                item = found;
+                topIndex++;
+            } else {
+                // если вдруг файла нет — пропускаем
+                topIndex++;
+                return add();
+            }
+        } else {
+            // Если топ-10 кончились — показываем остальные
+            const available = all.filter((_, i) => !shown.includes(i));
+            if (available.length === 0) {
+                alert('все');
+                return;
+            }
+            item = available[Math.floor(Math.random() * available.length)];
+        }
+
+        shown.push(item.id);
+        const gallery = document.getElementById('gallery');
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="img-wrap">
+                <img src="static/glitches/${item.file}" loading="lazy"
+                     onerror="this.parentElement.innerHTML='<div style=\'padding:12px;color:#aaa;font-size:9px;\'>⚠️</div>'">
+            </div>
+            <div class="coords">${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}</div>
+        `;
+        gallery.insertBefore(card, gallery.firstChild);
+        document.getElementById('counter').textContent = shown.length + ' / ' + all.length;
+    }
+
+    document.getElementById('findBtn').onclick = add;
+    load();
+</script><!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>untitled</title>
+    <style>
+        body {
+            background: #f0f0ea;
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            font-size: 12px;
+            color: #222;
+            padding: 20px;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .box {
+            background: #ffffff;
+            border: 1px solid #bbb;
+            padding: 18px 18px 8px 18px;
+        }
+
+        .button-wrap {
+            margin: 4px 0 12px 0;
+        }
+
+        #findBtn {
+            background: #e5e5df;
+            color: #111;
+            border: 1px solid #999;
+            padding: 2px 14px;
+            font-family: 'Arial', sans-serif;
+            font-size: 10px;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            text-transform: lowercase;
+            transition: 0.1s;
+        }
+
+        #findBtn:hover {
+            background: #ccc;
+        }
+
+        .counter {
+            font-size: 9px;
+            color: #999;
+            border-bottom: 1px dotted #ddd;
+            padding-bottom: 4px;
+            margin-bottom: 12px;
+        }
+
+        #gallery {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            border-bottom: 1px dashed #ddd;
+            padding-bottom: 10px;
+        }
+
+        .img-wrap {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            background: #eaeae5;
+            margin-bottom: 2px;
+            border: 1px solid #ddd;
+        }
+
+        .img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .coords {
+            font-size: 8px;
+            color: #bbb;
+            font-family: 'Courier New', monospace;
+        }
+
+        .footer {
+            font-size: 7px;
+            color: #ccc;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+            margin-top: 14px;
+            text-align: right;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 10px; }
+            .box { padding: 12px; }
+            .img-wrap { aspect-ratio: 4 / 3; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+
+    <div class="button-wrap">
+        <button id="findBtn">найти аномалию</button>
+    </div>
+
+    <div class="counter" id="counter">0 / 0</div>
+
+    <div id="gallery"></div>
+
+    <div class="footer">//</div>
+
+</div>
+
+<script>
+    let all = [];
+    let shown = [];
+
+    async function load() {
+        try {
+            const res = await fetch('coords.csv');
+            const text = await res.text();
+            const lines = text.trim().split('\n');
+            all = lines.map((line, i) => {
+                const [lat, lng] = line.split(',').map(Number);
+                return { id: i, file: i + '.png', lat, lng };
+            });
+            document.getElementById('counter').textContent = '0 / ' + all.length;
+            if (all.length > 0) add();
+        } catch (e) {
+            document.getElementById('gallery').innerHTML =
+                '<div style="padding:20px;color:#aaa;font-size:9px;">ошибка</div>';
+        }
+    }
+
+    function add() {
+        const available = all.filter((_, i) => !shown.includes(i));
+        if (available.length === 0) {
+            alert('все');
+            return;
+        }
+        const item = available[Math.floor(Math.random() * available.length)];
+        shown.push(item.id);
+        const gallery = document.getElementById('gallery');
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="img-wrap">
+                <img src="static/glitches/${item.file}" loading="lazy"
+                     onerror="this.parentElement.innerHTML='<div style=\'padding:12px;color:#aaa;font-size:9px;\'>⚠️</div>'">
+            </div>
+            <div class="coords">${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}</div>
+        `;
+        gallery.insertBefore(card, gallery.firstChild);
+        document.getElementById('counter').textContent = shown.length + ' / ' + all.length;
+    }
+
+    document.getElementById('findBtn').onclick = add;
+    load();
+</script>
+
+</body>
+</html><!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>untitled</title>
+    <style>
+        body {
+            background: #f0f0ea;
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            font-size: 12px;
+            color: #222;
+            padding: 20px;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .box {
+            background: #ffffff;
+            border: 1px solid #bbb;
+            padding: 18px 18px 8px 18px;
+        }
+
+        .button-wrap {
+            margin: 4px 0 12px 0;
+        }
+
+        #findBtn {
+            background: #e5e5df;
+            color: #111;
+            border: 1px solid #999;
+            padding: 2px 14px;
+            font-family: 'Arial', sans-serif;
+            font-size: 10px;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            text-transform: lowercase;
+            transition: 0.1s;
+        }
+
+        #findBtn:hover {
+            background: #ccc;
+        }
+
+        .counter {
+            font-size: 9px;
+            color: #999;
+            border-bottom: 1px dotted #ddd;
+            padding-bottom: 4px;
+            margin-bottom: 12px;
+        }
+
+        #gallery {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            border-bottom: 1px dashed #ddd;
+            padding-bottom: 10px;
+        }
+
+        .img-wrap {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            background: #eaeae5;
+            margin-bottom: 2px;
+            border: 1px solid #ddd;
+        }
+
+        .img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .coords {
+            font-size: 8px;
+            color: #bbb;
+            font-family: 'Courier New', monospace;
+        }
+
+        .footer {
+            font-size: 7px;
+            color: #ccc;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+            margin-top: 14px;
+            text-align: right;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 10px; }
+            .box { padding: 12px; }
+            .img-wrap { aspect-ratio: 4 / 3; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+
+    <div class="button-wrap">
+        <button id="findBtn">найти аномалию</button>
+    </div>
+
+    <div class="counter" id="counter">0 / 0</div>
+
+    <div id="gallery"></div>
+
+    <div class="footer">//</div>
+
+</div>
+
+<script>
+    let all = [];
+    let shown = [];
+
+    async function load() {
+        try {
+            const res = await fetch('coords.csv');
+            const text = await res.text();
+            const lines = text.trim().split('\n');
+            all = lines.map((line, i) => {
+                const [lat, lng] = line.split(',').map(Number);
+                return { id: i, file: i + '.png', lat, lng };
+            });
+            document.getElementById('counter').textContent = '0 / ' + all.length;
+            if (all.length > 0) add();
+        } catch (e) {
+            document.getElementById('gallery').innerHTML =
+                '<div style="padding:20px;color:#aaa;font-size:9px;">ошибка</div>';
+        }
+    }
+
+    function add() {
+        const available = all.filter((_, i) => !shown.includes(i));
+        if (available.length === 0) {
+            alert('все');
+            return;
+        }
+        const item = available[Math.floor(Math.random() * available.length)];
+        shown.push(item.id);
+        const gallery = document.getElementById('gallery');
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="img-wrap">
+                <img src="static/best/${item.file}" loading="lazy"
+                     onerror="this.parentElement.innerHTML='<div style=\'padding:12px;color:#aaa;font-size:9px;\'>⚠️</div>'">
+            </div>
+            <div class="coords">${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}</div>
+        `;
+        gallery.insertBefore(card, gallery.firstChild);
+        document.getElementById('counter').textContent = shown.length + ' / ' + all.length;
+    }
+
+    document.getElementById('findBtn').onclick = add;
+    load();
+</script>
+
+</body>
+</html><!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>untitled</title>
+    <style>
+        body {
+            background: #f0f0ea;
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            font-size: 12px;
+            color: #222;
+            padding: 20px;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .box {
+            background: #ffffff;
+            border: 1px solid #bbb;
+            padding: 18px 18px 8px 18px;
+        }
+
+        .button-wrap {
+            margin: 4px 0 12px 0;
+        }
+
+        #findBtn {
+            background: #e5e5df;
+            color: #111;
+            border: 1px solid #999;
+            padding: 2px 14px;
+            font-family: 'Arial', sans-serif;
+            font-size: 10px;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            text-transform: lowercase;
+            transition: 0.1s;
+        }
+
+        #findBtn:hover {
+            background: #ccc;
+        }
+
+        .counter {
+            font-size: 9px;
+            color: #999;
+            border-bottom: 1px dotted #ddd;
+            padding-bottom: 4px;
+            margin-bottom: 12px;
+        }
+
+        #gallery {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            border-bottom: 1px dashed #ddd;
+            padding-bottom: 10px;
+        }
+
+        .img-wrap {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            background: #eaeae5;
+            margin-bottom: 2px;
+            border: 1px solid #ddd;
+        }
+
+        .img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .coords {
+            font-size: 8px;
+            color: #bbb;
+            font-family: 'Courier New', monospace;
+        }
+
+        .footer {
+            font-size: 7px;
+            color: #ccc;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+            margin-top: 14px;
+            text-align: right;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 10px; }
+            .box { padding: 12px; }
+            .img-wrap { aspect-ratio: 4 / 3; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+
+    <div class="button-wrap">
+        <button id="findBtn">найти аномалию</button>
+    </div>
+
+    <div class="counter" id="counter">0 / 0</div>
+
+    <div id="gallery"></div>
+
+    <div class="footer">//</div>
+
+</div>
+
+<script>
+    let all = [];
+    let shown = [];
+
+    async function load() {
+        try {
+            const res = await fetch('coords.csv');
+            const text = await res.text();
+            const lines = text.trim().split('\n');
+            all = lines.map((line, i) => {
+                const [lat, lng] = line.split(',').map(Number);
+                return { id: i, file: i + '.png', lat, lng };
+            });
+            document.getElementById('counter').textContent = '0 / ' + all.length;
+            if (all.length > 0) add();
+        } catch (e) {
+            document.getElementById('gallery').innerHTML =
+                '<div style="padding:20px;color:#aaa;font-size:9px;">ошибка</div>';
+        }
+    }
+
+    function add() {
+        const available = all.filter((_, i) => !shown.includes(i));
+        if (available.length === 0) {
+            alert('все');
+            return;
+        }
+        const item = available[Math.floor(Math.random() * available.length)];
+        shown.push(item.id);
+        const gallery = document.getElementById('gallery');
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+            <div class="img-wrap">
+                <img src="static/glitches/${item.file}" loading="lazy"
+                     onerror="this.parentElement.innerHTML='<div style=\'padding:12px;color:#aaa;font-size:9px;\'>⚠️</div>'">
+            </div>
+            <div class="coords">${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}</div>
+        `;
+        gallery.insertBefore(card, gallery.firstChild);
+        document.getElementById('counter').textContent = shown.length + ' / ' + all.length;
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.getElementById('findBtn').onclick = add;
+    load();
+</script>
+
+</body>
+</html>
